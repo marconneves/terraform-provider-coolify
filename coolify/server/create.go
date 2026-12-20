@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	configure "github.com/marconneves/terraform-provider-coolify/shared"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -12,7 +13,7 @@ import (
 )
 
 func (r *ServerResource) CreateServer(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data ServerModel
+	var data ServerResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -28,13 +29,15 @@ func (r *ServerResource) CreateServer(ctx context.Context, req resource.CreateRe
 	privateKeyUUID := data.PrivateKeyUUID.ValueString()
 
 	createDTO := coolify_sdk.CreateServerDTO{
-		Name:           data.Name.ValueString(),
-		IP:             data.IP.ValueString(),
-		Description:    data.Description.ValueString(),
-		IsBuildServer:  false,
-		Port:           int(data.Port.ValueInt32()),
-		User:           data.User.ValueString(),
-		PrivateKeyUUID: data.PrivateKeyUUID.ValueString(),
+		Name:            data.Name.ValueString(),
+		IP:              data.IP.ValueString(),
+		Description:     data.Description.ValueString(),
+		IsBuildServer:   data.IsBuildServer.ValueBool(),
+		InstantValidate: data.InstantValidate.ValueBool(),
+		ProxyType:       configure.ValueStringPointer(data.ProxyType),
+		Port:            int(data.Port.ValueInt32()),
+		User:            data.User.ValueString(),
+		PrivateKeyUUID:  data.PrivateKeyUUID.ValueString(),
 	}
 
 	serverID, err := r.client.Server.Create(&createDTO)
@@ -46,6 +49,14 @@ func (r *ServerResource) CreateServer(ctx context.Context, req resource.CreateRe
 	data.ID = types.StringValue(*serverID)
 	data.PrivateKeyUUID = types.StringValue(privateKeyUUID)
 	tflog.Trace(ctx, "Created a server", map[string]interface{}{"server_id": serverID})
+
+	// Read the server back to fill the computed attributes.
+	created, err := r.client.Server.GetWithContext(ctx, *serverID)
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read server after creation, got error: %s", err))
+		return
+	}
+	mapServerResourceModel(&data, created)
 
 	tflog.Debug(ctx, "Data after server creation", map[string]interface{}{
 		"uuid":        data.ID.ValueString(),

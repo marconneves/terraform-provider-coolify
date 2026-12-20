@@ -9,7 +9,7 @@ import (
 )
 
 func (r *ServerResource) DeleteServer(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data ServerModel
+	var data ServerResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {

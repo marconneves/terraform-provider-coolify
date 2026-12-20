@@ -2,40 +2,42 @@
 page_title: "Provider: Coolify"
 subcategory: ""
 description: |-
-  Terraform provider for interacting with Coolify API.
+  Terraform provider for the Coolify API.
 ---
 
 # Coolify Provider
 
 [Coolify](https://coolify.io) is a self-hostable, all-in-one solution to host your applications, databases, or other open-source services with a few simple clicks.
 
-It's an alternative software to [Heroku](https://www.heroku.com/) and [Netlify](https://www.netlify.com/) and other alternatives out there.
-
-You can try it out before installing it: [Live demo](https://demo.coolify.io/)
+The provider talks to the Coolify API v4 (`/api/v1`) through [coolify-sdk-go](https://github.com/marconneves/coolify-sdk-go).
 
 ## Example Usage
 
-Do not keep your authentication password in HCL for production environments, use Terraform environment variables.
+Do not keep the token in HCL for production environments: use the `COOLIFY_ADDRESS` and `COOLIFY_TOKEN` environment variables.
 
 ```terraform
 terraform {
   required_providers {
     coolify = {
       source = "marconneves/coolify"
-      version = "4.3.5"
     }
   }
 }
 
 provider "coolify" {
-  address = "http://demo.coolify.io"
-  token = "TOKEN"
+  address = "https://coolify.example.com"
+  token   = var.coolify_token
 }
 ```
 
-# Schema
+## Coolify versions
 
-## Required
+The provider works with Coolify **4.7** (the current stable release) and follows the API documentation of **4.8** (release candidate).
+Attributes and resources marked *Requires Coolify 4.8+* are only sent when you set them, so configurations that do not use them keep working on 4.7.
 
-* `address` - (String, Optional) Coolify API address
-* `token` - (String, Optional) Token of user authorized
+## Errors and retries
+
+API errors show the HTTP method, route, status and the body returned by Coolify (for example `PATCH /api/v1/applications/<uuid> returned 422 Unprocessable Entity: {...}`).
+Rate limits (429) are retried for every request; 502, 503, 504 and network errors are retried only for reads and deletes, never for calls that create, change or deploy something. Use `max_retries` to change or disable it.
+
+{{ .SchemaMarkdown | trimspace }}

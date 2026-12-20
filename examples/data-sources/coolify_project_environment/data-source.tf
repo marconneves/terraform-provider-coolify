@@ -1,6 +1,6 @@
 data "coolify_project_environment" "example" {
   project_uuid = "uuid_project"
-  name = "production"
+  name         = "production"
 }
 
 output "project_name" {

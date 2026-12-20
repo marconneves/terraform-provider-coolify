@@ -6,11 +6,12 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
 func (r *ServerResource) UpdateServer(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan ServerModel
-	var state ServerModel
+	var plan ServerResourceModel
+	var state ServerResourceModel
 
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
@@ -53,6 +54,19 @@ func (r *ServerResource) UpdateServer(ctx context.Context, req resource.UpdateRe
 	if !plan.PrivateKeyUUID.Equal(state.PrivateKeyUUID) {
 		updateDTO.PrivateKeyUUID = plan.PrivateKeyUUID.ValueString()
 	}
+	updateDTO.ProxyType = configure.DiffString(plan.ProxyType, state.ProxyType)
+	if isBuildServer := configure.DiffBool(plan.IsBuildServer, state.IsBuildServer); isBuildServer != nil {
+		if *isBuildServer {
+			updateDTO.IsBuildServer = true
+		} else {
+			// is_build_server=false is dropped by omitempty: the API maps it to the "both" role.
+			role := "both"
+			updateDTO.ServerRole = &role
+		}
+	}
+	if instantValidate := configure.DiffBool(plan.InstantValidate, state.InstantValidate); instantValidate != nil && *instantValidate {
+		updateDTO.InstantValidate = true
+	}
 
 	err := r.client.Server.Update(state.ID.ValueString(), &updateDTO)
 	if err != nil {
@@ -66,9 +80,8 @@ func (r *ServerResource) UpdateServer(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	var newState ServerModel
-
-	mapCommonServerFields(&newState, server)
+	newState := plan
+	mapServerResourceModel(&newState, server)
 	newState.PrivateKeyUUID = plan.PrivateKeyUUID
 
 	diags = resp.State.Set(ctx, &newState)
