@@ -18,6 +18,7 @@ import (
 	"github.com/marconneves/terraform-provider-coolify/coolify/team_members"
 
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	sdkclient "github.com/marconneves/coolify-sdk-go/client"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -37,8 +38,9 @@ type CoolifyProvider struct {
 
 // CoolifyProviderModel describes the provider data model.
 type CoolifyProviderModel struct {
-	Address types.String `tfsdk:"address"`
-	Token   types.String `tfsdk:"token"`
+	Address    types.String `tfsdk:"address"`
+	Token      types.String `tfsdk:"token"`
+	MaxRetries types.Int64  `tfsdk:"max_retries"`
 }
 
 const (
@@ -67,6 +69,12 @@ func (p *CoolifyProvider) Schema(ctx context.Context, req provider.SchemaRequest
 				Sensitive:           true,
 				MarkdownDescription: "Coolify token. If not set, checks env for `" + ENV_KEY_TOKEN + "`.",
 			},
+			"max_retries": schema.Int64Attribute{
+				Optional: true,
+				MarkdownDescription: "How many times a request is retried after a transient failure. Default: `3`; `0` disables retries. " +
+					"429 (rate limit) is retried for every request; 502, 503, 504 and network errors only for reads and deletes, " +
+					"never for create/update/deploy calls, so nothing is applied twice.",
+			},
 		},
 	}
 }
@@ -87,7 +95,18 @@ func (p *CoolifyProvider) Configure(ctx context.Context, req provider.ConfigureR
 		return
 	}
 
-	client := coolify_sdk.Init(apiEndpoint, apiToken)
+	opts := []sdkclient.Option{sdkclient.WithUserAgent("terraform-provider-coolify/" + p.version)}
+	if !data.MaxRetries.IsNull() && !data.MaxRetries.IsUnknown() {
+		if data.MaxRetries.ValueInt64() < 0 {
+			resp.Diagnostics.AddAttributeError(path.Root("max_retries"), "Invalid max_retries", "max_retries must be 0 or greater.")
+			return
+		}
+		policy := sdkclient.DefaultRetryPolicy
+		policy.MaxRetries = int(data.MaxRetries.ValueInt64())
+		opts = append(opts, sdkclient.WithRetryPolicy(policy))
+	}
+
+	client := coolify_sdk.Init(apiEndpoint, apiToken, opts...)
 	resp.DataSourceData = client
 	resp.ResourceData = client
 }
