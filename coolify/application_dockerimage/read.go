@@ -3,6 +3,7 @@ package application_dockerimage
 import (
 	"context"
 	"fmt"
+	sdkclient "github.com/marconneves/coolify-sdk-go/client"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -16,6 +17,11 @@ func (r *ApplicationDockerImageResource) ReadApplication(ctx context.Context, re
 	}
 
 	app, err := r.client.Application.Get(ctx, data.Id.ValueString())
+	if sdkclient.IsNotFound(err) {
+		// Deleted outside Terraform: drop it from the state so it is recreated.
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read docker image application, got error: %s", err))
 		return
