@@ -14,11 +14,13 @@ Manage Coolify servers
 
 ```terraform
 resource "coolify_server" "test" {
-    name             = "example-server"
-    ip               = "192.168.1.100"
-    port             = "22"
-    user             = "root"
-    private_key_uuid = "xso0ooc4o0w4cswcwws8gswg"
+  name             = "example-server"
+  ip               = "192.168.1.100"
+  port             = "22"
+  user             = "root"
+  private_key_uuid = "xso0ooc4o0w4cswcwws8gswg"
+  proxy_type       = "traefik"
+  instant_validate = true
 }
 ```
 
@@ -39,6 +41,9 @@ resource "coolify_server" "test" {
 
 - `description` (String) Server description
 - `id` (String) Server identifier
+- `instant_validate` (Boolean) Validate the server (SSH connection, Docker) right after it is created. Setting it to `true` later asks Coolify to validate the server again. The API does not return it.
+- `is_build_server` (Boolean) Use the server only to build images. Coolify only allows it on servers without resources.
+- `proxy_type` (String) Proxy of the server: `traefik`, `caddy` or `none`. Coolify uses `traefik` when it is not set. Changing it starts the new proxy on the server.
 
 
 

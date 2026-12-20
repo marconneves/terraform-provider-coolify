@@ -18,18 +18,18 @@ resource "coolify_database_mysql" "test" {
   server_uuid      = "server-uuid"
   project_uuid     = "project-uuid"
   environment_name = "production"
-  
-  mysql_user       = "coolify"
-  mysql_password   = "very-secure-password"
-  mysql_database   = "coolify"
-  
-  is_public        = true
-  public_port      = 3306
-  
-  instant_deploy   = true
-  
-  limits_memory    = "512M"
-  limits_cpus      = "0.5"
+
+  mysql_user     = "coolify"
+  mysql_password = "very-secure-password"
+  mysql_database = "coolify"
+
+  is_public   = true
+  public_port = 3306
+
+  instant_deploy = true
+
+  limits_memory = "512M"
+  limits_cpus   = "0.5"
 }
 ```
 
@@ -66,6 +66,7 @@ resource "coolify_database_mysql" "test" {
 - `mysql_root_password` (String, Sensitive) MySQL root password
 - `mysql_user` (String) MySQL user
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
 
 ### Read-Only
 
@@ -73,3 +74,9 @@ resource "coolify_database_mysql" "test" {
 - `status` (String) Database status
 
 
+
+## Importação
+
+```shell
+terraform import coolify_database_mysql.test <database-uuid>
+```

@@ -18,17 +18,17 @@ resource "coolify_database_redis" "test" {
   server_uuid      = "server-uuid"
   project_uuid     = "project-uuid"
   environment_name = "production"
-  
-  image            = "redis:alpine"
-  redis_password   = "very-secure-password"
-  
-  is_public        = true
-  public_port      = 6379
-  
-  instant_deploy   = true
-  
-  limits_memory            = "512M"
-  limits_cpus              = "0.5"
+
+  image          = "redis:alpine"
+  redis_password = "very-secure-password"
+
+  is_public   = true
+  public_port = 6379
+
+  instant_deploy = true
+
+  limits_memory = "512M"
+  limits_cpus   = "0.5"
 }
 ```
 
@@ -59,6 +59,7 @@ resource "coolify_database_redis" "test" {
 - `limits_memory_swap` (String) Memory swap limit
 - `limits_memory_swappiness` (Number) Memory swappiness
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
 - `redis_conf` (String) Redis configuration
 - `redis_password` (String, Sensitive) Redis password
 
@@ -68,3 +69,9 @@ resource "coolify_database_redis" "test" {
 - `status` (String) Database status
 
 
+
+## Importação
+
+```shell
+terraform import coolify_database_redis.test <database-uuid>
+```

@@ -30,7 +30,11 @@ data "coolify_database_mariadb" "mariadb" {
 ### Read-Only
 
 - `description` (String) Database description
+- `destination_uuid` (String) UUID of the destination (not filled by the data source)
+- `environment_name` (String) Name of the environment (not filled by the data source)
+- `environment_uuid` (String) UUID of the environment (not filled by the data source)
 - `image` (String) Database image
+- `instant_deploy` (Boolean) Not used by the data source
 - `is_public` (Boolean) Is the database public
 - `limits_cpu_shares` (Number) CPU shares limit
 - `limits_cpus` (String) CPUs limit
@@ -41,9 +45,14 @@ data "coolify_database_mariadb" "mariadb" {
 - `limits_memory_swappiness` (Number) Memory swappiness
 - `mariadb_conf` (String) MariaDB configuration
 - `mariadb_database` (String) MariaDB database name
+- `mariadb_password` (String, Sensitive) Mariadb password
+- `mariadb_root_password` (String, Sensitive) Mariadb root password
 - `mariadb_user` (String) MariaDB user
 - `name` (String) Database name
+- `project_uuid` (String) UUID of the project (not filled by the data source)
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
+- `server_uuid` (String) UUID of the server (not filled by the data source)
 - `status` (String) Database status
 
 

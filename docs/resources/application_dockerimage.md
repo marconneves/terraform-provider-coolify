@@ -23,11 +23,17 @@ resource "coolify_application_dockerimage" "api" {
   docker_registry_image_name = "us-central1-docker.pkg.dev/my-gcp-project/services/checkout-api"
   docker_registry_image_tag  = "v1.4.2"
 
-  ports_exposes  = "8080"
-  domains        = "https://checkout.example.com"
+  ports_exposes = "8080"
+  domains       = "https://checkout.example.com"
 
   instant_deploy         = true
   is_force_https_enabled = true
+
+  # Redeploy when the tag (or another runtime field) changes and make
+  # `terraform apply` wait for the deployment, failing if it fails.
+  redeploy_on_update  = true
+  wait_for_deployment = true
+  deployment_timeout  = "10m"
 
   health_check_enabled     = true
   health_check_path        = "/healthz"
@@ -35,6 +41,12 @@ resource "coolify_application_dockerimage" "api" {
 
   limits_memory = "512M"
   limits_cpus   = "0.5"
+
+  # Coolify 4.8+ only: leave them out on Coolify 4.7, which rejects them.
+  # replicas                  = 2
+  # load_balancer_strategy    = "round_robin"
+  # is_sticky_session_enabled = true
+  # ip_allowlist              = "10.0.0.0/8"
 
   environment_variables = {
     LOG_LEVEL    = "info"
@@ -61,6 +73,7 @@ resource "coolify_application_dockerimage" "api" {
 - `connect_to_docker_network` (Boolean) Connect the application to Coolify's predefined Docker network.
 - `custom_docker_run_options` (String) Custom `docker run` options.
 - `custom_labels` (String) Custom Docker container labels.
+- `deployment_timeout` (String) How long to wait for a deployment when `wait_for_deployment` is `true`, as a Go duration (`90s`, `15m`, `1h`). Defaults to `15m`.
 - `description` (String) Application description.
 - `destination_uuid` (String) Destination UUID. Required when the server has multiple destinations.
 - `docker_registry_image_tag` (String) Image tag. Defaults to `latest` on the Coolify side when omitted.
@@ -80,8 +93,10 @@ resource "coolify_application_dockerimage" "api" {
 - `health_check_scheme` (String) Health check scheme (`http` or `https`).
 - `health_check_start_period` (Number) Health check start period in seconds.
 - `health_check_timeout` (Number) Health check timeout in seconds.
-- `instant_deploy` (Boolean) Deploy immediately after creation.
+- `instant_deploy` (Boolean) Deploy right after creation. The provider triggers the deployment (`POST /applications/{uuid}/start`) after `environment_variables` are stored, so the first container already sees them.
+- `ip_allowlist` (String) Comma-separated IP addresses or CIDR ranges allowed to reach the application through the proxy. An empty string allows everyone. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
 - `is_force_https_enabled` (Boolean) Force HTTPS.
+- `is_sticky_session_enabled` (Boolean) Keep a visitor on the same replica with a cookie. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
 - `limits_cpu_shares` (Number) CPU shares.
 - `limits_cpus` (String) CPU limit.
 - `limits_cpuset` (String) CPU set.
@@ -89,9 +104,14 @@ resource "coolify_application_dockerimage" "api" {
 - `limits_memory_reservation` (String) Memory reservation.
 - `limits_memory_swap` (String) Memory swap limit.
 - `limits_memory_swappiness` (Number) Memory swappiness.
+- `load_balancer_strategy` (String) How the proxy spreads requests between replicas: `round_robin`, `least_connections`, `least_time` or `client_ip`. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
 - `name` (String) Application name.
 - `ports_mappings` (String) Host-to-container port mappings, comma-separated (e.g. `"8080:80"`).
-- `redeploy_on_update` (Boolean) When `true`, trigger a redeploy after a successful update if any runtime-affecting field changed. Coolify's update endpoint only persists configuration; without this flag a changed image tag, env or port will not take effect until the next manual deploy. Fields that trigger a redeploy: `docker_registry_image_name`, `docker_registry_image_tag`, `environment_variables`, `ports_exposes`, `ports_mappings`, `domains`, `is_force_https_enabled`, `connect_to_docker_network`, all `health_check_*`, all `limits_*`, `custom_labels`, `custom_docker_run_options`. Changes to `name` or `description` alone do not trigger a redeploy.
+- `redeploy_on_update` (Boolean) When `true`, trigger a redeploy after a successful update if any runtime-affecting field changed. Coolify's update endpoint only persists configuration; without this flag a changed image tag, env or port will not take effect until the next manual deploy. The redeploy uses `POST /applications/{uuid}/restart`. Fields that trigger a redeploy: `docker_registry_image_name`, `docker_registry_image_tag`, `environment_variables`, `ports_exposes`, `ports_mappings`, `domains`, `is_force_https_enabled`, `connect_to_docker_network`, all `health_check_*`, all `limits_*`, `custom_labels`, `custom_docker_run_options`, `replicas`, `load_balancer_strategy`, the `sticky_session_*` fields and `ip_allowlist`. Changes to `name`, `description`, `wait_for_deployment` or `deployment_timeout` alone do not trigger a redeploy.
+- `replicas` (Number) Number of containers of the application on its server. Not used by the `dockercompose` build pack. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
+- `sticky_session_cookie_name` (String) Name of the sticky session cookie: lowercase letters, digits, `-` and `_`, starting with a letter. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
+- `sticky_session_max_age` (Number) Lifetime of the sticky session cookie in seconds. Null lasts until the browser closes. Requires Coolify 4.8+; sent only when set (Coolify 4.7 rejects it with 422).
+- `wait_for_deployment` (Boolean) When `true`, wait for the deployment started by `instant_deploy` (on create) or by `redeploy_on_update` (on update) to finish, polling `GET /api/v1/deployments/{uuid}`, and fail with the deployment status and the last log lines when it does not end as `finished`. Defaults to `false`. A failed deployment on create marks the resource as tainted.
 
 ### Read-Only
 
