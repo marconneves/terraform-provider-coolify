@@ -30,6 +30,7 @@ func (r *MariaDBResource) UpdateMariaDB(ctx context.Context, req resource.Update
 		Image:                   configure.DiffString(plan.Image, state.Image),
 		IsPublic:                configure.DiffBool(plan.IsPublic, state.IsPublic),
 		PublicPort:              configure.DiffInt64(plan.PublicPort, state.PublicPort),
+		PublicPortTimeout:       configure.DiffInt64(plan.PublicPortTimeout, state.PublicPortTimeout),
 
 		MariadbRootPassword: configure.DiffString(plan.MariadbRootPassword, state.MariadbRootPassword),
 		MariadbPassword:     configure.DiffString(plan.MariadbPassword, state.MariadbPassword),

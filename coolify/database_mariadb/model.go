@@ -19,6 +19,7 @@ type DatabaseMariaDBModel struct {
 	Image                   types.String `tfsdk:"image"`
 	IsPublic                types.Bool   `tfsdk:"is_public"`
 	PublicPort              types.Int64  `tfsdk:"public_port"`
+	PublicPortTimeout       types.Int64  `tfsdk:"public_port_timeout"`
 	InstantDeploy           types.Bool   `tfsdk:"instant_deploy"`
 
 	MariadbConf             types.String `tfsdk:"mariadb_conf"`
@@ -46,6 +47,7 @@ func mapMariaDBResourceModel(data *DatabaseMariaDBModel, db *database.Database) 
 	data.Status = types.StringValue(db.Status)
 	data.IsPublic = configure.ValueBoolValue(&db.IsPublic, data.IsPublic)
 	data.PublicPort = types.Int64Value(int64(db.PublicPort))
+	data.PublicPortTimeout = configure.ValueInt64Value(db.PublicPortTimeout, data.PublicPortTimeout)
 
 	data.MariadbConf = configure.Base64String(db.MariadbConf, data.MariadbConf)
 	data.MariadbRootPassword = configure.ValueStringValue(db.MariadbRootPassword, data.MariadbRootPassword)

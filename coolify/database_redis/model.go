@@ -17,6 +17,7 @@ type DatabaseRedisModel struct {
 	Image                   types.String `tfsdk:"image"`
 	IsPublic                types.Bool   `tfsdk:"is_public"`
 	PublicPort              types.Int64  `tfsdk:"public_port"`
+	PublicPortTimeout       types.Int64  `tfsdk:"public_port_timeout"`
 	InstantDeploy           types.Bool   `tfsdk:"instant_deploy"`
 	
 	RedisPassword           types.String `tfsdk:"redis_password"`
@@ -40,6 +41,7 @@ func mapRedisResourceModel(data *DatabaseRedisModel, db *database.Database) {
 	data.Image = types.StringValue(db.Image)
 	data.IsPublic = types.BoolValue(db.IsPublic)
 	data.PublicPort = types.Int64Value(int64(db.PublicPort))
+	data.PublicPortTimeout = configure.ValueInt64Value(db.PublicPortTimeout, data.PublicPortTimeout)
 
 	data.RedisPassword = configure.ValueStringValue(db.RedisPassword, data.RedisPassword)
 	data.RedisConf = configure.Base64String(db.RedisConf, data.RedisConf)

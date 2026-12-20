@@ -8,10 +8,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	"github.com/marconneves/terraform-provider-coolify/coolify/database_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
 var _ resource.Resource = &PostgresResource{}
+var _ resource.ResourceWithImportState = &PostgresResource{}
 
 func NewPostgresResource() resource.Resource {
 	return &PostgresResource{}
@@ -86,6 +88,11 @@ func (r *PostgresResource) Schema(ctx context.Context, req resource.SchemaReques
 			},
 			"public_port": schema.Int64Attribute{
 				MarkdownDescription: "Public port",
+				Optional:            true,
+				Computed:            true,
+			},
+			"public_port_timeout": schema.Int64Attribute{
+				MarkdownDescription: "Proxy timeout of the public port, in seconds",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -188,4 +195,9 @@ func (r *PostgresResource) Update(ctx context.Context, req resource.UpdateReques
 
 func (r *PostgresResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	r.DeletePostgres(ctx, req, resp)
+}
+
+// ImportState imports a database by its UUID.
+func (r *PostgresResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	database_common.ImportDatabaseState(ctx, r.client, req, resp)
 }

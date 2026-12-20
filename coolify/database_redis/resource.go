@@ -8,10 +8,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	"github.com/marconneves/terraform-provider-coolify/coolify/database_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
 var _ resource.Resource = &RedisResource{}
+var _ resource.ResourceWithImportState = &RedisResource{}
 
 func NewRedisResource() resource.Resource {
 	return &RedisResource{}
@@ -86,6 +88,11 @@ func (r *RedisResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"public_port": schema.Int64Attribute{
 				MarkdownDescription: "Public port",
+				Optional:            true,
+				Computed:            true,
+			},
+			"public_port_timeout": schema.Int64Attribute{
+				MarkdownDescription: "Proxy timeout of the public port, in seconds",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -168,4 +175,9 @@ func (r *RedisResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 func (r *RedisResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	r.DeleteRedis(ctx, req, resp)
+}
+
+// ImportState imports a database by its UUID.
+func (r *RedisResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	database_common.ImportDatabaseState(ctx, r.client, req, resp)
 }

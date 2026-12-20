@@ -30,6 +30,7 @@ func (r *MySQLResource) UpdateMySQL(ctx context.Context, req resource.UpdateRequ
 		Image:                   configure.DiffString(plan.Image, state.Image),
 		IsPublic:                configure.DiffBool(plan.IsPublic, state.IsPublic),
 		PublicPort:              configure.DiffInt64(plan.PublicPort, state.PublicPort),
+		PublicPortTimeout:       configure.DiffInt64(plan.PublicPortTimeout, state.PublicPortTimeout),
 
 		MysqlRootPassword: configure.DiffString(plan.MysqlRootPassword, state.MysqlRootPassword),
 		MysqlPassword:     configure.DiffString(plan.MysqlPassword, state.MysqlPassword),
