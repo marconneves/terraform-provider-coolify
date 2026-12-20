@@ -114,7 +114,7 @@ func getAPIToken(token types.String, resp *provider.ConfigureResponse) string {
 }
 
 func (p *CoolifyProvider) Resources(ctx context.Context) []func() resource.Resource {
-	return []func() resource.Resource{
+	resources := []func() resource.Resource{
 		project.NewProjectResource,
 		server.NewServerResource,
 		database_postgresql.NewPostgresResource,
@@ -124,10 +124,14 @@ func (p *CoolifyProvider) Resources(ctx context.Context) []func() resource.Resou
 		application_dockerimage.NewApplicationDockerImageResource,
 		application_env.NewApplicationEnvResource,
 	}
+	for _, group := range [][]func() resource.Resource{applicationResources(), databaseResources(), serviceResources(), infraResources()} {
+		resources = append(resources, group...)
+	}
+	return resources
 }
 
 func (p *CoolifyProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{
+	dataSources := []func() datasource.DataSource{
 		team.NewTeamDataSource,
 		team_members.NewTeamMembersDataSource,
 		project.NewProjectDataSource,
@@ -140,6 +144,10 @@ func (p *CoolifyProvider) DataSources(ctx context.Context) []func() datasource.D
 		database_mariadb.NewMariaDBDataSource,
 		application_dockerimage.NewApplicationDockerImageDataSource,
 	}
+	for _, group := range [][]func() datasource.DataSource{applicationDataSources(), databaseDataSources(), serviceDataSources(), infraDataSources()} {
+		dataSources = append(dataSources, group...)
+	}
+	return dataSources
 }
 
 func New(version string) func() provider.Provider {
