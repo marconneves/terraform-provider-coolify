@@ -7,7 +7,7 @@ require (
 	github.com/hashicorp/terraform-plugin-go v0.25.0
 	github.com/hashicorp/terraform-plugin-log v0.9.0
 	github.com/hashicorp/terraform-plugin-testing v1.10.0
-	github.com/marconneves/coolify-sdk-go v1.6.0
+	github.com/marconneves/coolify-sdk-go v1.6.1-0.20261220160202-59dc3475bace
 	github.com/stretchr/testify v1.8.3
 )
 

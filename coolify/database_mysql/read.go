@@ -1,6 +1,7 @@
 package database_mysql
 
 import (
+	sdkclient "github.com/marconneves/coolify-sdk-go/client"
 	"context"
 	"fmt"
 
@@ -17,6 +18,11 @@ func (r *MySQLResource) ReadMySQL(ctx context.Context, req resource.ReadRequest,
 	}
 
 	db, err := r.client.Database.Get(ctx, data.Id.ValueString())
+	if sdkclient.IsNotFound(err) {
+		// Deleted outside Terraform: drop it from the state so it is recreated.
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read MySQL database, got error: %s", err))
 		return

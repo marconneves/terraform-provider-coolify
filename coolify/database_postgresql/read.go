@@ -1,6 +1,7 @@
 package database_postgresql
 
 import (
+	sdkclient "github.com/marconneves/coolify-sdk-go/client"
 	"context"
 	"fmt"
 
@@ -17,6 +18,11 @@ func (r *PostgresResource) ReadPostgres(ctx context.Context, req resource.ReadRe
 	}
 
 	db, err := r.client.Database.Get(ctx, data.Id.ValueString())
+	if sdkclient.IsNotFound(err) {
+		// Deleted outside Terraform: drop it from the state so it is recreated.
+		resp.State.RemoveResource(ctx)
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read PostgreSQL database, got error: %s", err))
 		return
