@@ -6,6 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/marconneves/coolify-sdk-go/database"
+	"github.com/marconneves/terraform-provider-coolify/coolify/database_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
@@ -26,9 +27,10 @@ func (r *MariaDBResource) CreateMariaDB(ctx context.Context, req resource.Create
 		Name:            data.Name.ValueStringPointer(),
 		Description:     data.Description.ValueStringPointer(),
 		Image:           data.Image.ValueStringPointer(),
-		IsPublic:        data.IsPublic.ValueBoolPointer(),
+		IsPublic:        database_common.BoolPointer(data.IsPublic),
 		PublicPort:      configure.Int64ToUintPtr(data.PublicPort),
-		InstantDeploy:   data.InstantDeploy.ValueBoolPointer(),
+		PublicPortTimeout: configure.Int64ToUintPtr(data.PublicPortTimeout),
+		InstantDeploy:   database_common.BoolPointer(data.InstantDeploy),
 		DestinationUUID: configure.ValueStringPointer(data.DestinationUUID),
 
 		MariadbRootPassword: configure.ValueStringPointer(data.MariadbRootPassword),

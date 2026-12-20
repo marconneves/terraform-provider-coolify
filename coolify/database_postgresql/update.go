@@ -30,6 +30,7 @@ func (r *PostgresResource) UpdatePostgres(ctx context.Context, req resource.Upda
 		Image:                   configure.DiffString(plan.Image, state.Image),
 		IsPublic:                configure.DiffBool(plan.IsPublic, state.IsPublic),
 		PublicPort:              configure.DiffInt64(plan.PublicPort, state.PublicPort),
+		PublicPortTimeout:       configure.DiffInt64(plan.PublicPortTimeout, state.PublicPortTimeout),
 
 		PostgresUser:           configure.DiffString(plan.PostgresUser, state.PostgresUser),
 		PostgresPassword:       configure.DiffString(plan.PostgresPassword, state.PostgresPassword),

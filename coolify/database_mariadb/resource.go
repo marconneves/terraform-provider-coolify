@@ -8,11 +8,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	"github.com/marconneves/terraform-provider-coolify/coolify/database_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
 // MariaDBResource defines the resource implementation.
 var _ resource.Resource = &MariaDBResource{}
+var _ resource.ResourceWithImportState = &MariaDBResource{}
 
 // NewMariaDBResource creates a new MariaDB database resource.
 func NewMariaDBResource() resource.Resource {
@@ -98,6 +100,11 @@ func (r *MariaDBResource) Schema(ctx context.Context, req resource.SchemaRequest
 			},
 			"public_port": schema.Int64Attribute{
 				MarkdownDescription: "Public port",
+				Optional:            true,
+				Computed:            true,
+			},
+			"public_port_timeout": schema.Int64Attribute{
+				MarkdownDescription: "Proxy timeout of the public port, in seconds",
 				Optional:            true,
 				Computed:            true,
 			},
@@ -201,4 +208,9 @@ func (r *MariaDBResource) Update(ctx context.Context, req resource.UpdateRequest
 // Delete deletes a MariaDB database instance.
 func (r *MariaDBResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	r.DeleteMariaDB(ctx, req, resp)
+}
+
+// ImportState imports a database by its UUID.
+func (r *MariaDBResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	database_common.ImportDatabaseState(ctx, r.client, req, resp)
 }

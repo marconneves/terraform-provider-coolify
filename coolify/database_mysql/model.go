@@ -18,6 +18,7 @@ type DatabaseMySQLModel struct {
 	Image                   types.String `tfsdk:"image"`
 	IsPublic                types.Bool   `tfsdk:"is_public"`
 	PublicPort              types.Int64  `tfsdk:"public_port"`
+	PublicPortTimeout       types.Int64  `tfsdk:"public_port_timeout"`
 	InstantDeploy           types.Bool   `tfsdk:"instant_deploy"`
 	
 	MysqlRootPassword       types.String `tfsdk:"mysql_root_password"`
@@ -44,6 +45,7 @@ func mapMySQLResourceModel(data *DatabaseMySQLModel, db *database.Database) {
 	data.Image = types.StringValue(db.Image)
 	data.IsPublic = configure.ValueBoolValue(&db.IsPublic, data.IsPublic)
 	data.PublicPort = types.Int64Value(int64(db.PublicPort))
+	data.PublicPortTimeout = configure.ValueInt64Value(db.PublicPortTimeout, data.PublicPortTimeout)
 	
 	data.MysqlRootPassword = configure.ValueStringValue(db.MysqlRootPassword, data.MysqlRootPassword)
 	data.MysqlPassword = configure.ValueStringValue(db.MysqlPassword, data.MysqlPassword)

@@ -58,6 +58,10 @@ func (d *MySQLDataSource) Schema(ctx context.Context, req datasource.SchemaReque
 				MarkdownDescription: "Public port",
 				Computed:            true,
 			},
+			"public_port_timeout": schema.Int64Attribute{
+				MarkdownDescription: "Proxy timeout of the public port, in seconds",
+				Computed:            true,
+			},
 			"status": schema.StringAttribute{
 				MarkdownDescription: "Database status",
 				Computed:            true,
@@ -103,6 +107,41 @@ func (d *MySQLDataSource) Schema(ctx context.Context, req datasource.SchemaReque
 			"limits_cpu_shares": schema.Int64Attribute{
 				MarkdownDescription: "CPU shares limit",
 				Computed:            true,
+			},
+
+			"server_uuid": schema.StringAttribute{
+				MarkdownDescription: "UUID of the server (not filled by the data source)",
+				Computed:            true,
+			},
+			"project_uuid": schema.StringAttribute{
+				MarkdownDescription: "UUID of the project (not filled by the data source)",
+				Computed:            true,
+			},
+			"environment_name": schema.StringAttribute{
+				MarkdownDescription: "Name of the environment (not filled by the data source)",
+				Computed:            true,
+			},
+			"environment_uuid": schema.StringAttribute{
+				MarkdownDescription: "UUID of the environment (not filled by the data source)",
+				Computed:            true,
+			},
+			"destination_uuid": schema.StringAttribute{
+				MarkdownDescription: "UUID of the destination (not filled by the data source)",
+				Computed:            true,
+			},
+			"instant_deploy": schema.BoolAttribute{
+				MarkdownDescription: "Not used by the data source",
+				Computed:            true,
+			},
+			"mysql_root_password": schema.StringAttribute{
+				MarkdownDescription: "Mysql root password",
+				Computed:            true,
+				Sensitive:           true,
+			},
+			"mysql_password": schema.StringAttribute{
+				MarkdownDescription: "Mysql password",
+				Computed:            true,
+				Sensitive:           true,
 			},
 		},
 	}

@@ -30,6 +30,7 @@ func (r *RedisResource) UpdateRedis(ctx context.Context, req resource.UpdateRequ
 		Image:                   configure.DiffString(plan.Image, state.Image),
 		IsPublic:                configure.DiffBool(plan.IsPublic, state.IsPublic),
 		PublicPort:              configure.DiffInt64(plan.PublicPort, state.PublicPort),
+		PublicPortTimeout:       configure.DiffInt64(plan.PublicPortTimeout, state.PublicPortTimeout),
 
 		RedisPassword: configure.DiffString(plan.RedisPassword, state.RedisPassword),
 		RedisConf:     configure.DiffString(plan.RedisConf, state.RedisConf),

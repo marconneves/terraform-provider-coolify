@@ -1,0 +1,91 @@
+package database_dragonfly_test
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/marconneves/terraform-provider-coolify/coolify/database_common/dbmock"
+	"github.com/marconneves/terraform-provider-coolify/shared/tests"
+)
+
+const resName = "coolify_database_dragonfly.test"
+
+func config(m *dbmock.Mock, description string) string {
+	return m.ProviderConfig() + fmt.Sprintf(`
+resource "coolify_database_dragonfly" "test" {
+  name             = "db"
+  description      = %q
+  server_uuid      = "srv-1"
+  project_uuid     = "prj-1"
+  environment_name = "production"
+  limits_memory    = "512M"
+  image = "docker.dragonflydb.io/dragonflydb/dragonfly:v1.30.0"
+}
+
+data "coolify_database_dragonfly" "test" {
+  id = coolify_database_dragonfly.test.id
+}
+`, description)
+}
+
+func TestDragonflyResourceMock(t *testing.T) {
+	m := dbmock.New(t)
+	const uuid = "db-dragonfly-1"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: tests.ProviderFactories,
+		CheckDestroy: func(*terraform.State) error {
+			if !m.Called("DELETE /api/v1/databases/" + uuid) {
+				return fmt.Errorf("database %s was not deleted", uuid)
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config(m, "d1"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resName, "id", uuid),
+					resource.TestCheckResourceAttr(resName, "description", "d1"),
+					resource.TestCheckResourceAttr(resName, "limits_memory", "512M"),
+					resource.TestCheckResourceAttr(resName, "dragonfly_password", "generated-dragonfly-pass"),
+					resource.TestCheckResourceAttr(resName, "image", "docker.dragonflydb.io/dragonflydb/dragonfly:v1.30.0"),
+					resource.TestCheckResourceAttr("data.coolify_database_dragonfly.test", "name", "db"),
+					// Only the fields set in the configuration are sent.
+					m.CheckBodyHas("POST /api/v1/databases/dragonfly", 0, map[string]any{"name": "db", "description": "d1", "server_uuid": "srv-1", "project_uuid": "prj-1", "environment_name": "production", "limits_memory": "512M", "image": "docker.dragonflydb.io/dragonflydb/dragonfly:v1.30.0"}, "dragonfly_password", "instant_deploy", "is_public"),
+				),
+			},
+			{
+				Config: config(m, "d2"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resName, "description", "d2"),
+					resource.TestCheckResourceAttr("data.coolify_database_dragonfly.test", "description", "d2"),
+					// Only the changed field is sent.
+					m.CheckBody("PATCH /api/v1/databases/"+uuid, -1, map[string]any{"description": "d2"}),
+				),
+			},
+			{
+				ResourceName:            resName,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"instant_deploy"},
+			},
+		},
+	})
+}
+
+// A database deleted outside Terraform is recreated.
+func TestDragonflyResourceMockDeletedOutside(t *testing.T) {
+	m := dbmock.New(t)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: tests.ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config(m, "d1")},
+			{
+				PreConfig: func() { delete(m.Collection("databases"), "db-dragonfly-1") },
+				Config:    config(m, "d1"),
+				Check:     resource.TestCheckResourceAttr(resName, "id", "db-dragonfly-2"),
+			},
+		},
+	})
+}
