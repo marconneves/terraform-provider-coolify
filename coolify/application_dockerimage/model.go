@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/marconneves/coolify-sdk-go/application"
+	common "github.com/marconneves/terraform-provider-coolify/coolify/application_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
@@ -57,6 +58,17 @@ type ApplicationDockerImageModel struct {
 	CustomLabels           types.String `tfsdk:"custom_labels"`
 	CustomDockerRunOptions types.String `tfsdk:"custom_docker_run_options"`
 
+	// Coolify 4.8 only: sent only when set.
+	Replicas                types.Int64  `tfsdk:"replicas"`
+	LoadBalancerStrategy    types.String `tfsdk:"load_balancer_strategy"`
+	IsStickySessionEnabled  types.Bool   `tfsdk:"is_sticky_session_enabled"`
+	StickySessionCookieName types.String `tfsdk:"sticky_session_cookie_name"`
+	StickySessionMaxAge     types.Int64  `tfsdk:"sticky_session_max_age"`
+	IPAllowlist             types.String `tfsdk:"ip_allowlist"`
+
+	WaitForDeployment types.Bool   `tfsdk:"wait_for_deployment"`
+	DeploymentTimeout types.String `tfsdk:"deployment_timeout"`
+
 	EnvironmentVariables types.Map `tfsdk:"environment_variables"`
 
 	Status types.String `tfsdk:"status"`
@@ -98,6 +110,10 @@ func mapApplicationToModel(data *ApplicationDockerImageModel, app *application.A
 
 	data.CustomLabels = configure.ValueStringValue(app.CustomLabels, data.CustomLabels)
 	data.CustomDockerRunOptions = configure.ValueStringValue(app.CustomDockerRunOptions, data.CustomDockerRunOptions)
+
+	common.MapScaling(app, &data.Replicas, &data.LoadBalancerStrategy, &data.IsStickySessionEnabled,
+		&data.StickySessionCookieName, &data.StickySessionMaxAge, &data.IPAllowlist)
+	common.SetDeploymentDefaults(&data.WaitForDeployment, &data.DeploymentTimeout)
 
 	data.Status = types.StringValue(app.Status)
 	data.FQDN = configure.ValueStringValue(app.FQDN, types.StringNull())

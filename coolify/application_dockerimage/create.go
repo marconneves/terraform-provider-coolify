@@ -5,7 +5,9 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/marconneves/coolify-sdk-go/application"
+	common "github.com/marconneves/terraform-provider-coolify/coolify/application_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
@@ -34,7 +36,7 @@ func (r *ApplicationDockerImageResource) CreateApplication(ctx context.Context, 
 		Domains:                configure.ValueStringPointer(data.Domains),
 		PortsMappings:          configure.ValueStringPointer(data.PortsMappings),
 
-		HealthCheckEnabled:      data.HealthCheckEnabled.ValueBoolPointer(),
+		HealthCheckEnabled:      boolPointer(data.HealthCheckEnabled), // unknown must not be sent as false
 		HealthCheckPath:         configure.ValueStringPointer(data.HealthCheckPath),
 		HealthCheckPort:         configure.ValueStringPointer(data.HealthCheckPort),
 		HealthCheckHost:         configure.ValueStringPointer(data.HealthCheckHost),
@@ -58,7 +60,16 @@ func (r *ApplicationDockerImageResource) CreateApplication(ctx context.Context, 
 		CustomLabels:           configure.ValueStringPointer(data.CustomLabels),
 		CustomDockerRunOptions: configure.ValueStringPointer(data.CustomDockerRunOptions),
 
-		InstantDeploy:          data.InstantDeploy.ValueBoolPointer(),
+		// Coolify 4.8 only: nil (not sent) unless configured.
+		Replicas:                configure.Int64ToUintPtr(data.Replicas),
+		LoadBalancerStrategy:    configure.ValueStringPointer(data.LoadBalancerStrategy),
+		IsStickySessionEnabled:  boolPointer(data.IsStickySessionEnabled),
+		StickySessionCookieName: configure.ValueStringPointer(data.StickySessionCookieName),
+		StickySessionMaxAge:     configure.Int64ToUintPtr(data.StickySessionMaxAge),
+		IPAllowlist:             configure.ValueStringPointer(data.IPAllowlist),
+
+		// instant_deploy is not sent: the deployment is started below, once
+		// the environment variables exist.
 		IsForceHTTPSEnabled:    data.IsForceHTTPSEnabled.ValueBoolPointer(),
 		ConnectToDockerNetwork: data.ConnectToDockerNetwork.ValueBoolPointer(),
 	}
@@ -83,6 +94,14 @@ func (r *ApplicationDockerImageResource) CreateApplication(ctx context.Context, 
 		}
 	}
 
+	deploymentUUID := ""
+	if data.InstantDeploy.ValueBool() {
+		deploymentUUID, err = common.Start(ctx, r.client, *uuid, common.Deploy)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Application %s created, but its first deployment could not be started: %s", *uuid, err))
+		}
+	}
+
 	app, err := r.client.Application.Get(ctx, *uuid)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read application after creation, got error: %s", err))
@@ -102,4 +121,20 @@ func (r *ApplicationDockerImageResource) CreateApplication(ctx context.Context, 
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if resp.Diagnostics.HasError() || deploymentUUID == "" {
+		return
+	}
+
+	settings := common.DeploymentSettings{Wait: data.WaitForDeployment, Timeout: data.DeploymentTimeout}
+	if err := common.Await(ctx, r.client, deploymentUUID, settings); err != nil {
+		resp.Diagnostics.AddError("Deployment Failed", fmt.Sprintf("Application %s was created, but its deployment did not succeed: %s", *uuid, err))
+	}
+}
+
+// boolPointer returns nil for a null or unknown bool.
+func boolPointer(v types.Bool) *bool {
+	if v.IsNull() || v.IsUnknown() {
+		return nil
+	}
+	return v.ValueBoolPointer()
 }

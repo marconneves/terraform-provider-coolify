@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	common "github.com/marconneves/terraform-provider-coolify/coolify/application_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
@@ -112,7 +113,7 @@ func (r *ApplicationDockerImageResource) Schema(ctx context.Context, req resourc
 			},
 
 			"instant_deploy": schema.BoolAttribute{
-				MarkdownDescription: "Deploy immediately after creation.",
+				MarkdownDescription: "Deploy right after creation. The provider triggers the deployment (`POST /applications/{uuid}/start`) after `environment_variables` are stored, so the first container already sees them.",
 				Optional:            true,
 			},
 			"is_force_https_enabled": schema.BoolAttribute{
@@ -124,7 +125,7 @@ func (r *ApplicationDockerImageResource) Schema(ctx context.Context, req resourc
 				Optional:            true,
 			},
 			"redeploy_on_update": schema.BoolAttribute{
-				MarkdownDescription: "When `true`, trigger a redeploy after a successful update if any runtime-affecting field changed. Coolify's update endpoint only persists configuration; without this flag a changed image tag, env or port will not take effect until the next manual deploy. Fields that trigger a redeploy: `docker_registry_image_name`, `docker_registry_image_tag`, `environment_variables`, `ports_exposes`, `ports_mappings`, `domains`, `is_force_https_enabled`, `connect_to_docker_network`, all `health_check_*`, all `limits_*`, `custom_labels`, `custom_docker_run_options`. Changes to `name` or `description` alone do not trigger a redeploy.",
+				MarkdownDescription: "When `true`, trigger a redeploy after a successful update if any runtime-affecting field changed. Coolify's update endpoint only persists configuration; without this flag a changed image tag, env or port will not take effect until the next manual deploy. The redeploy uses `POST /applications/{uuid}/restart`. Fields that trigger a redeploy: `docker_registry_image_name`, `docker_registry_image_tag`, `environment_variables`, `ports_exposes`, `ports_mappings`, `domains`, `is_force_https_enabled`, `connect_to_docker_network`, all `health_check_*`, all `limits_*`, `custom_labels`, `custom_docker_run_options`, `replicas`, `load_balancer_strategy`, the `sticky_session_*` fields and `ip_allowlist`. Changes to `name`, `description`, `wait_for_deployment` or `deployment_timeout` alone do not trigger a redeploy.",
 				Optional:            true,
 			},
 
@@ -252,6 +253,12 @@ func (r *ApplicationDockerImageResource) Schema(ctx context.Context, req resourc
 				Computed:            true,
 			},
 		},
+	}
+	for name, attribute := range common.ScalingAttributes() {
+		resp.Schema.Attributes[name] = attribute
+	}
+	for name, attribute := range common.DeploymentAttributes() {
+		resp.Schema.Attributes[name] = attribute
 	}
 }
 
