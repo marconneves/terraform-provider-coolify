@@ -6,43 +6,54 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/marconneves/coolify-sdk-go/application"
+	common "github.com/marconneves/terraform-provider-coolify/coolify/application_common"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
 
 // runtimeFieldsChanged reports whether any field that requires the
 // container to be redeployed differs between plan and state. Changes to
 // metadata-only fields (name, description) and to the provider-side
-// redeploy_on_update toggle itself do not count.
+// attributes (redeploy_on_update, wait_for_deployment, deployment_timeout) do
+// not count, and neither do unknown plan values (Optional+Computed attributes
+// left unset).
 func runtimeFieldsChanged(plan, state ApplicationDockerImageModel) bool {
-	return !plan.DockerRegistryImageName.Equal(state.DockerRegistryImageName) ||
-		!plan.DockerRegistryImageTag.Equal(state.DockerRegistryImageTag) ||
-		!plan.EnvironmentVariables.Equal(state.EnvironmentVariables) ||
-		!plan.PortsExposes.Equal(state.PortsExposes) ||
-		!plan.PortsMappings.Equal(state.PortsMappings) ||
-		!plan.Domains.Equal(state.Domains) ||
-		!plan.IsForceHTTPSEnabled.Equal(state.IsForceHTTPSEnabled) ||
-		!plan.ConnectToDockerNetwork.Equal(state.ConnectToDockerNetwork) ||
-		!plan.HealthCheckEnabled.Equal(state.HealthCheckEnabled) ||
-		!plan.HealthCheckPath.Equal(state.HealthCheckPath) ||
-		!plan.HealthCheckPort.Equal(state.HealthCheckPort) ||
-		!plan.HealthCheckHost.Equal(state.HealthCheckHost) ||
-		!plan.HealthCheckMethod.Equal(state.HealthCheckMethod) ||
-		!plan.HealthCheckReturnCode.Equal(state.HealthCheckReturnCode) ||
-		!plan.HealthCheckScheme.Equal(state.HealthCheckScheme) ||
-		!plan.HealthCheckResponseText.Equal(state.HealthCheckResponseText) ||
-		!plan.HealthCheckInterval.Equal(state.HealthCheckInterval) ||
-		!plan.HealthCheckTimeout.Equal(state.HealthCheckTimeout) ||
-		!plan.HealthCheckRetries.Equal(state.HealthCheckRetries) ||
-		!plan.HealthCheckStartPeriod.Equal(state.HealthCheckStartPeriod) ||
-		!plan.LimitsMemory.Equal(state.LimitsMemory) ||
-		!plan.LimitsMemorySwap.Equal(state.LimitsMemorySwap) ||
-		!plan.LimitsMemorySwappiness.Equal(state.LimitsMemorySwappiness) ||
-		!plan.LimitsMemoryReservation.Equal(state.LimitsMemoryReservation) ||
-		!plan.LimitsCpus.Equal(state.LimitsCpus) ||
-		!plan.LimitsCpuset.Equal(state.LimitsCpuset) ||
-		!plan.LimitsCPUShares.Equal(state.LimitsCPUShares) ||
-		!plan.CustomLabels.Equal(state.CustomLabels) ||
-		!plan.CustomDockerRunOptions.Equal(state.CustomDockerRunOptions)
+	return common.AnyChanged(
+		common.Pair{plan.DockerRegistryImageName, state.DockerRegistryImageName},
+		common.Pair{plan.DockerRegistryImageTag, state.DockerRegistryImageTag},
+		common.Pair{plan.EnvironmentVariables, state.EnvironmentVariables},
+		common.Pair{plan.PortsExposes, state.PortsExposes},
+		common.Pair{plan.PortsMappings, state.PortsMappings},
+		common.Pair{plan.Domains, state.Domains},
+		common.Pair{plan.IsForceHTTPSEnabled, state.IsForceHTTPSEnabled},
+		common.Pair{plan.ConnectToDockerNetwork, state.ConnectToDockerNetwork},
+		common.Pair{plan.HealthCheckEnabled, state.HealthCheckEnabled},
+		common.Pair{plan.HealthCheckPath, state.HealthCheckPath},
+		common.Pair{plan.HealthCheckPort, state.HealthCheckPort},
+		common.Pair{plan.HealthCheckHost, state.HealthCheckHost},
+		common.Pair{plan.HealthCheckMethod, state.HealthCheckMethod},
+		common.Pair{plan.HealthCheckReturnCode, state.HealthCheckReturnCode},
+		common.Pair{plan.HealthCheckScheme, state.HealthCheckScheme},
+		common.Pair{plan.HealthCheckResponseText, state.HealthCheckResponseText},
+		common.Pair{plan.HealthCheckInterval, state.HealthCheckInterval},
+		common.Pair{plan.HealthCheckTimeout, state.HealthCheckTimeout},
+		common.Pair{plan.HealthCheckRetries, state.HealthCheckRetries},
+		common.Pair{plan.HealthCheckStartPeriod, state.HealthCheckStartPeriod},
+		common.Pair{plan.LimitsMemory, state.LimitsMemory},
+		common.Pair{plan.LimitsMemorySwap, state.LimitsMemorySwap},
+		common.Pair{plan.LimitsMemorySwappiness, state.LimitsMemorySwappiness},
+		common.Pair{plan.LimitsMemoryReservation, state.LimitsMemoryReservation},
+		common.Pair{plan.LimitsCpus, state.LimitsCpus},
+		common.Pair{plan.LimitsCpuset, state.LimitsCpuset},
+		common.Pair{plan.LimitsCPUShares, state.LimitsCPUShares},
+		common.Pair{plan.CustomLabels, state.CustomLabels},
+		common.Pair{plan.CustomDockerRunOptions, state.CustomDockerRunOptions},
+		common.Pair{plan.Replicas, state.Replicas},
+		common.Pair{plan.LoadBalancerStrategy, state.LoadBalancerStrategy},
+		common.Pair{plan.IsStickySessionEnabled, state.IsStickySessionEnabled},
+		common.Pair{plan.StickySessionCookieName, state.StickySessionCookieName},
+		common.Pair{plan.StickySessionMaxAge, state.StickySessionMaxAge},
+		common.Pair{plan.IPAllowlist, state.IPAllowlist},
+	)
 }
 
 func (r *ApplicationDockerImageResource) UpdateApplication(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -93,6 +104,14 @@ func (r *ApplicationDockerImageResource) UpdateApplication(ctx context.Context, 
 
 		IsForceHTTPSEnabled:    configure.DiffBool(plan.IsForceHTTPSEnabled, state.IsForceHTTPSEnabled),
 		ConnectToDockerNetwork: configure.DiffBool(plan.ConnectToDockerNetwork, state.ConnectToDockerNetwork),
+
+		// Coolify 4.8 only: sent only when the configured value changes.
+		Replicas:                configure.DiffInt64(plan.Replicas, state.Replicas),
+		LoadBalancerStrategy:    configure.DiffString(plan.LoadBalancerStrategy, state.LoadBalancerStrategy),
+		IsStickySessionEnabled:  configure.DiffBool(plan.IsStickySessionEnabled, state.IsStickySessionEnabled),
+		StickySessionCookieName: configure.DiffString(plan.StickySessionCookieName, state.StickySessionCookieName),
+		StickySessionMaxAge:     configure.DiffInt64(plan.StickySessionMaxAge, state.StickySessionMaxAge),
+		IPAllowlist:             configure.DiffString(plan.IPAllowlist, state.IPAllowlist),
 	}
 
 	if err := r.client.Application.Update(ctx, plan.Id.ValueString(), &updateDTO); err != nil {
@@ -109,8 +128,11 @@ func (r *ApplicationDockerImageResource) UpdateApplication(ctx context.Context, 
 		}
 	}
 
+	deploymentUUID := ""
 	if plan.RedeployOnUpdate.ValueBool() && runtimeFieldsChanged(plan, state) {
-		if _, err := r.client.Application.Restart(ctx, plan.Id.ValueString()); err != nil {
+		var err error
+		deploymentUUID, err = common.Start(ctx, r.client, plan.Id.ValueString(), common.Restart)
+		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Update succeeded but redeploy failed: %s", err))
 			return
 		}
@@ -134,4 +156,12 @@ func (r *ApplicationDockerImageResource) UpdateApplication(ctx context.Context, 
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() || deploymentUUID == "" {
+		return
+	}
+
+	settings := common.DeploymentSettings{Wait: plan.WaitForDeployment, Timeout: plan.DeploymentTimeout}
+	if err := common.Await(ctx, r.client, deploymentUUID, settings); err != nil {
+		resp.Diagnostics.AddError("Deployment Failed", fmt.Sprintf("Application %s was updated, but its deployment did not succeed: %s", plan.Id.ValueString(), err))
+	}
 }
