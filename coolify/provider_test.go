@@ -16,13 +16,15 @@ import (
 
 func createDynamicProviderConfig(config map[string]interface{}) (tfprotov6.DynamicValue, error) {
 	configTypes := map[string]tftypes.Type{
-		"address": tftypes.String,
-		"token":   tftypes.String,
+		"address":     tftypes.String,
+		"token":       tftypes.String,
+		"max_retries": tftypes.Number,
 	}
 	configObjectType := tftypes.Object{AttributeTypes: configTypes}
 	configObjectValue := tftypes.NewValue(configObjectType, map[string]tftypes.Value{
-		"address": tftypes.NewValue(tftypes.String, config["address"]),
-		"token":   tftypes.NewValue(tftypes.String, config["token"]),
+		"address":     tftypes.NewValue(tftypes.String, config["address"]),
+		"token":       tftypes.NewValue(tftypes.String, config["token"]),
+		"max_retries": tftypes.NewValue(tftypes.Number, nil),
 	})
 	value, err := tfprotov6.NewDynamicValue(configObjectType, configObjectValue)
 	if err != nil {
