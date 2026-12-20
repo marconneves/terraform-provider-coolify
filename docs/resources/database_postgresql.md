@@ -18,18 +18,18 @@ resource "coolify_database_postgresql" "test" {
   server_uuid      = "server-uuid"
   project_uuid     = "project-uuid"
   environment_name = "production"
-  
+
   postgres_user     = "coolify"
   postgres_password = "very-secure-password"
   postgres_db       = "coolify"
-  
-  is_public        = true
-  public_port      = 5432
-  
-  instant_deploy   = true
-  
-  limits_memory    = "512M"
-  limits_cpus      = "0.5"
+
+  is_public   = true
+  public_port = 5432
+
+  instant_deploy = true
+
+  limits_memory = "512M"
+  limits_cpus   = "0.5"
 }
 ```
 
@@ -66,6 +66,7 @@ resource "coolify_database_postgresql" "test" {
 - `postgres_password` (String, Sensitive) PostgreSQL password
 - `postgres_user` (String) PostgreSQL user
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
 
 ### Read-Only
 
@@ -73,3 +74,9 @@ resource "coolify_database_postgresql" "test" {
 - `status` (String) Database status
 
 
+
+## Importação
+
+```shell
+terraform import coolify_database_postgresql.test <database-uuid>
+```

@@ -18,18 +18,18 @@ resource "coolify_database_mariadb" "mariadb" {
   server_uuid      = "server-uuid"
   project_uuid     = "project-uuid"
   environment_name = "production"
-  
+
   mariadb_database = "coolify"
   mariadb_user     = "coolify"
   mariadb_password = "very-secure-password"
-  
-  is_public        = true
-  public_port      = 3306
-  
-  instant_deploy   = true
-  
-  limits_memory    = "512M"
-  limits_cpus      = "0.5"
+
+  is_public   = true
+  public_port = 3306
+
+  instant_deploy = true
+
+  limits_memory = "512M"
+  limits_cpus   = "0.5"
 }
 ```
 
@@ -66,6 +66,7 @@ resource "coolify_database_mariadb" "mariadb" {
 - `mariadb_root_password` (String, Sensitive) MariaDB root password
 - `mariadb_user` (String) MariaDB user
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
 
 ### Read-Only
 
@@ -73,3 +74,9 @@ resource "coolify_database_mariadb" "mariadb" {
 - `status` (String) Database status
 
 
+
+## Importação
+
+```shell
+terraform import coolify_database_mariadb.mariadb <database-uuid>
+```

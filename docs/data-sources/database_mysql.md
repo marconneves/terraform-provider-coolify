@@ -30,7 +30,11 @@ data "coolify_database_mysql" "test" {
 ### Read-Only
 
 - `description` (String) Database description
+- `destination_uuid` (String) UUID of the destination (not filled by the data source)
+- `environment_name` (String) Name of the environment (not filled by the data source)
+- `environment_uuid` (String) UUID of the environment (not filled by the data source)
 - `image` (String) Database image
+- `instant_deploy` (Boolean) Not used by the data source
 - `is_public` (Boolean) Is the database public
 - `limits_cpu_shares` (Number) CPU shares limit
 - `limits_cpus` (String) CPUs limit
@@ -41,9 +45,14 @@ data "coolify_database_mysql" "test" {
 - `limits_memory_swappiness` (Number) Memory swappiness
 - `mysql_conf` (String) MySQL configuration
 - `mysql_database` (String) MySQL database name
+- `mysql_password` (String, Sensitive) Mysql password
+- `mysql_root_password` (String, Sensitive) Mysql root password
 - `mysql_user` (String) MySQL user
 - `name` (String) Database name
+- `project_uuid` (String) UUID of the project (not filled by the data source)
 - `public_port` (Number) Public port
+- `public_port_timeout` (Number) Proxy timeout of the public port, in seconds
+- `server_uuid` (String) UUID of the server (not filled by the data source)
 - `status` (String) Database status
 
 
