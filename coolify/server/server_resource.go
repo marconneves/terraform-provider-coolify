@@ -6,6 +6,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
 	configure "github.com/marconneves/terraform-provider-coolify/shared"
 )
@@ -59,6 +62,22 @@ func (r *ServerResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			"private_key_uuid": schema.StringAttribute{
 				Required:            true,
 				MarkdownDescription: "The UUID of the private key associated with the server.",
+			},
+			"instant_validate": schema.BoolAttribute{
+				MarkdownDescription: "Validate the server (SSH connection, Docker) right after it is created. Setting it to `true` later asks Coolify to validate the server again. The API does not return it.",
+				Optional:            true,
+			},
+			"proxy_type": schema.StringAttribute{
+				MarkdownDescription: "Proxy of the server: `traefik`, `caddy` or `none`. Coolify uses `traefik` when it is not set. Changing it starts the new proxy on the server.",
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"is_build_server": schema.BoolAttribute{
+				MarkdownDescription: "Use the server only to build images. Coolify only allows it on servers without resources.",
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 		},
 	}

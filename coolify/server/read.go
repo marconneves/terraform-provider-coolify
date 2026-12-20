@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	coolify_sdk "github.com/marconneves/coolify-sdk-go"
+	sdkclient "github.com/marconneves/coolify-sdk-go/client"
 	"github.com/marconneves/terraform-provider-coolify/coolify/private_key"
 )
 
@@ -68,7 +69,7 @@ func (s *ServerDataSource) ReadServerDataSource(ctx context.Context, req datasou
 }
 
 func (r *ServerResource) ReadServerResource(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var server ServerModel
+	var server ServerResourceModel
 
 	diags := req.State.Get(ctx, &server)
 	resp.Diagnostics.Append(diags...)
@@ -76,9 +77,13 @@ func (r *ServerResource) ReadServerResource(ctx context.Context, req resource.Re
 		return
 	}
 
-	serverSaved, diags := readServer(ctx, *r.client, server.ID, server.Name)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
+	serverSaved, err := r.client.Server.GetWithContext(ctx, server.ID.ValueString())
+	if err != nil {
+		if sdkclient.IsNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read server data: %s %s", err, server.ID.ValueString()))
 		return
 	}
 
@@ -86,11 +91,10 @@ func (r *ServerResource) ReadServerResource(ctx context.Context, req resource.Re
 
 	privateKey, err := private_key.FetchPrivateKeyByID(*r.client, ctx, serverSaved.PrivateKeyID)
 	if err != nil {
-		diags.AddError("Not Found", "No server found with the given ID or name")
-		return
+		tflog.Warn(ctx, "Unable to resolve the private key of the server, keeping the current value", map[string]interface{}{"error": err.Error()})
+	} else {
+		server.PrivateKeyUUID = types.StringValue(privateKey.UUID)
 	}
-
-	server.PrivateKeyUUID = types.StringValue(privateKey.UUID)
 
 	tflog.Trace(ctx, "Successfully read server data", map[string]interface{}{
 		"server_uuid": serverSaved.UUID,

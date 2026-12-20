@@ -1,6 +1,7 @@
 package server
 
 import (
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -16,6 +17,14 @@ type ServerModel struct {
 	Port           types.Int32  `tfsdk:"port"`
 	User           types.String `tfsdk:"user"`
 	PrivateKeyUUID types.String `tfsdk:"private_key_uuid"`
+}
+
+// ServerResourceModel is the state of the coolify_server resource.
+type ServerResourceModel struct {
+	ServerModel
+	InstantValidate types.Bool   `tfsdk:"instant_validate"`
+	ProxyType       types.String `tfsdk:"proxy_type"`
+	IsBuildServer   types.Bool   `tfsdk:"is_build_server"`
 }
 
 type ServerDataSourceModel struct {
@@ -169,6 +178,25 @@ func mapServerDataSourceModel(data *ServerDataSourceModel, server *coolify_sdk.S
 	data.UpdatedAt = types.StringValue(server.UpdatedAt.Format(time.RFC3339))
 }
 
-func mapServerResourceModel(projectData *ServerModel, project *coolify_sdk.Server) {
-	mapCommonServerFields(projectData, project)
+func mapServerResourceModel(data *ServerResourceModel, server *coolify_sdk.Server) {
+	mapCommonServerFields(&data.ServerModel, server)
+
+	// Coolify 4.8 returns proxy_type; older versions only proxy.type (upper case).
+	var proxyType *string
+	if server.ProxyType != nil && *server.ProxyType != "" {
+		proxyType = server.ProxyType
+	} else if server.Proxy != nil && server.Proxy.Type != "" {
+		proxyType = &server.Proxy.Type
+	}
+	if proxyType != nil {
+		data.ProxyType = types.StringValue(strings.ToLower(*proxyType))
+	} else if data.ProxyType.IsUnknown() {
+		data.ProxyType = types.StringNull()
+	}
+
+	if server.Settings != nil {
+		data.IsBuildServer = types.BoolValue(server.Settings.IsBuildServer)
+	} else if data.IsBuildServer.IsUnknown() {
+		data.IsBuildServer = types.BoolNull()
+	}
 }
