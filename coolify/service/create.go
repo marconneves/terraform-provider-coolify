@@ -131,7 +131,7 @@ func (r *ServiceResource) refresh(ctx context.Context, data *ServiceModel, after
 	}
 
 	plannedCompose := data.DockerComposeRaw
-	diags.Append(mapServiceToModel(ctx, data, svc)...)
+	mapServiceToModel(data, svc)
 	if afterWrite {
 		data.DockerComposeRaw = plannedCompose
 	} else {

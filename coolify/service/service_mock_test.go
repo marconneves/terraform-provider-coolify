@@ -92,7 +92,7 @@ func newServiceMock(t *testing.T) *serviceMock {
 			app := map[string]any{"uuid": "a1", "name": typ, "human_name": "App", "fqdn": nil, "status": "exited", "image": typ + "/" + typ}
 			if urls, ok := r.Body["urls"].([]any); ok {
 				for _, u := range urls {
-					item := u.(map[string]any)
+					item := tests.As[map[string]any](u)
 					if item["name"] == typ {
 						app["fqdn"] = item["url"]
 					}
@@ -123,17 +123,17 @@ func newServiceMock(t *testing.T) *serviceMock {
 		for k, v := range r.Body {
 			switch k {
 			case "docker_compose_raw":
-				decoded, err := base64.StdEncoding.DecodeString(v.(string))
+				decoded, err := base64.StdEncoding.DecodeString(tests.As[string](v))
 				if err != nil {
 					return 422, map[string]any{"message": "docker_compose_raw should be base64 encoded."}
 				}
 				svc[k] = string(decoded)
 			case "urls":
 				apps, _ := svc["applications"].([]any)
-				for _, u := range v.([]any) {
-					item := u.(map[string]any)
+				for _, u := range tests.As[[]any](v) {
+					item := tests.As[map[string]any](u)
 					for _, a := range apps {
-						app := a.(map[string]any)
+						app := tests.As[map[string]any](a)
 						if app["name"] == item["name"] {
 							app["fqdn"] = item["url"]
 						}
@@ -154,7 +154,6 @@ func newServiceMock(t *testing.T) *serviceMock {
 		return 200, map[string]any{"message": "Service deletion request queued."}
 	})
 	for _, action := range []string{"start", "restart"} {
-		action := action
 		m.Handle("POST", "/api/v1/services/{uuid}/"+action, func(r *tests.MockRequest) (int, any) {
 			m.record(r)
 			return 200, map[string]any{"message": "Service " + action + " request queued.", "activity_id": 7}
@@ -178,8 +177,8 @@ func newServiceMock(t *testing.T) *serviceMock {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		uuid := r.Vars["uuid"]
-		for _, item := range r.Body["data"].([]any) {
-			kv := item.(map[string]any)
+		for _, item := range tests.As[[]any](r.Body["data"]) {
+			kv := tests.As[map[string]any](item)
 			m.upsertEnv(uuid, kv)
 		}
 		return 201, m.envs[uuid]

@@ -77,9 +77,7 @@ func getService(ctx context.Context, sdk *coolify_sdk.Sdk, uuid string) (*servic
 
 // mapServiceToModel updates the model with the service returned by the API,
 // keeping the configured values of write-only fields.
-func mapServiceToModel(ctx context.Context, data *ServiceModel, svc *serviceDetail) diag.Diagnostics {
-	var diags diag.Diagnostics
-
+func mapServiceToModel(data *ServiceModel, svc *serviceDetail) {
 	if svc.UUID != nil {
 		data.Id = types.StringValue(*svc.UUID)
 	}
@@ -108,7 +106,6 @@ func mapServiceToModel(ctx context.Context, data *ServiceModel, svc *serviceDeta
 	} else {
 		data.DockerComposeRaw = types.StringNull()
 	}
-	return diags
 }
 
 // mapUrlsToModel refreshes the configured `urls` entries from the fqdn of the

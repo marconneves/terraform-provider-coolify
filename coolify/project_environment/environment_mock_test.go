@@ -37,7 +37,7 @@ func newEnvironmentMock(t *testing.T) (*tests.MockCoolify, *recorder) {
 	envs := m.Collection("environments")
 	find := func(project, nameOrUUID string) map[string]any {
 		for _, v := range envs {
-			e := v.(map[string]any)
+			e := tests.As[map[string]any](v)
 			if e["project_uuid"] == project && (e["uuid"] == nameOrUUID || e["name"] == nameOrUUID) {
 				return e
 			}
@@ -52,7 +52,7 @@ func newEnvironmentMock(t *testing.T) (*tests.MockCoolify, *recorder) {
 	}
 	m.Handle("POST", "/api/v1/projects/{uuid}/environments", func(r *tests.MockRequest) (int, any) {
 		rec.add(r)
-		if find(r.Vars["uuid"], r.Body["name"].(string)) != nil {
+		if find(r.Vars["uuid"], tests.As[string](r.Body["name"])) != nil {
 			return 409, map[string]any{"message": "Environment with this name already exists."}
 		}
 		envs["e1"] = map[string]any{"id": 11, "uuid": "e1", "name": r.Body["name"], "description": nil, "project_uuid": r.Vars["uuid"]}
@@ -78,7 +78,7 @@ func newEnvironmentMock(t *testing.T) (*tests.MockCoolify, *recorder) {
 		if e == nil {
 			return 404, map[string]any{"message": "Environment not found."}
 		}
-		delete(envs, e["uuid"].(string))
+		delete(envs, tests.As[string](e["uuid"]))
 		return 200, map[string]any{"message": "Environment deleted."}
 	})
 	return m, rec

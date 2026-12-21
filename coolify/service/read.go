@@ -26,7 +26,7 @@ func (r *ServiceResource) ReadService(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	resp.Diagnostics.Append(mapServiceToModel(ctx, &data, svc)...)
+	mapServiceToModel(&data, svc)
 	resp.Diagnostics.Append(mapUrlsToModel(ctx, &data, svc.Applications)...)
 	resp.Diagnostics.Append(refreshEnvs(ctx, r.client, &data)...)
 	if resp.Diagnostics.HasError() {

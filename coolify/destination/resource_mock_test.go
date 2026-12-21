@@ -56,7 +56,7 @@ func newDestinationMock(t *testing.T) (*tests.MockCoolify, *recorder) {
 	})
 	m.Handle("PATCH", "/api/v1/destinations/{uuid}", func(r *tests.MockRequest) (int, any) {
 		rec.add(r)
-		d := dests[r.Vars["uuid"]].(map[string]any)
+		d := tests.As[map[string]any](dests[r.Vars["uuid"]])
 		tests.Merge(d, r.Body)
 		return 200, d
 	})

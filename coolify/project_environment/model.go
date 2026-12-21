@@ -16,10 +16,10 @@ type EnvironmentModel struct {
 }
 
 func mapEnvironmentModel(data *EnvironmentModel, environment *coolify_sdk.EnvironmentData) {
-	data.Id = types.Int64Value(int64(environment.Id))
+	data.Id = types.Int64Value(environment.Id)
 	data.Name = types.StringValue(environment.Name)
 	data.Description = types.StringValue(environment.Description)
-	data.ProjectID = types.Int64Value(int64(environment.ProjectID))
+	data.ProjectID = types.Int64Value(environment.ProjectID)
 	data.CreatedAt = types.StringValue(environment.CreatedAt.String())
 	data.UpdatedAt = types.StringValue(environment.UpdatedAt.String())
 

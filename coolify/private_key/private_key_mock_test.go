@@ -49,7 +49,7 @@ func newPrivateKeyMock(t *testing.T) (*tests.MockCoolify, *bodies) {
 			"created_at": "2024-01-01T00:00:00Z", "updated_at": "2024-01-01T00:00:00Z",
 			"fingerprint": "SHA256:one", "key_type": "ed25519",
 		}, r.Body)
-		k["public_key"] = publicKey(k["private_key"].(string))
+		k["public_key"] = publicKey(tests.As[string](k["private_key"]))
 		keys["k1"] = k
 		return 201, map[string]any{"uuid": "k1"}
 	})
@@ -61,7 +61,7 @@ func newPrivateKeyMock(t *testing.T) (*tests.MockCoolify, *bodies) {
 	})
 	m.Handle("PATCH", "/api/v1/security/keys/{uuid}", func(r *tests.MockRequest) (int, any) {
 		b.add(r)
-		k := keys[r.Vars["uuid"]].(map[string]any)
+		k := tests.As[map[string]any](keys[r.Vars["uuid"]])
 		tests.Merge(k, r.Body)
 		if pk, ok := r.Body["private_key"].(string); ok {
 			k["public_key"] = publicKey(pk)

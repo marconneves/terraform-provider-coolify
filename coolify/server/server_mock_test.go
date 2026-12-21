@@ -67,19 +67,19 @@ func newServerMock(t *testing.T) (*tests.MockCoolify, *recorder) {
 	m.Handle("GET", "/api/v1/servers", func(r *tests.MockRequest) (int, any) {
 		out := []any{}
 		for uuid, s := range servers {
-			out = append(out, mockServerJSON(uuid, s.(map[string]any)))
+			out = append(out, mockServerJSON(uuid, tests.As[map[string]any](s)))
 		}
 		return 200, out
 	})
 	m.Handle("GET", "/api/v1/servers/{uuid}", func(r *tests.MockRequest) (int, any) {
 		if s, ok := servers[r.Vars["uuid"]]; ok {
-			return 200, mockServerJSON(r.Vars["uuid"], s.(map[string]any))
+			return 200, mockServerJSON(r.Vars["uuid"], tests.As[map[string]any](s))
 		}
 		return 404, map[string]any{"message": "Server not found."}
 	})
 	m.Handle("PATCH", "/api/v1/servers/{uuid}", func(r *tests.MockRequest) (int, any) {
 		rec.add(r)
-		s := servers[r.Vars["uuid"]].(map[string]any)
+		s := tests.As[map[string]any](servers[r.Vars["uuid"]])
 		tests.Merge(s, r.Body)
 		if r.Body["server_role"] == "both" {
 			s["is_build_server"] = false
