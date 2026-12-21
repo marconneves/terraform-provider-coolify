@@ -171,7 +171,7 @@ func applyBody(app map[string]any, body map[string]any) {
 		case "domains":
 			app["fqdn"] = v
 		case "is_auto_deploy_enabled":
-			app["settings"].(map[string]any)[k] = v
+			tests.As[map[string]any](app["settings"])[k] = v
 		case "git_repository":
 			// Coolify stores GitHub repositories as owner/repo.
 			repo := fmt.Sprint(v)
@@ -261,7 +261,7 @@ func (a *Apps) routes() {
 		uuid := r.Vars["uuid"]
 		items, _ := r.Body["data"].([]any)
 		for _, item := range items {
-			e := item.(map[string]any)
+			e := tests.As[map[string]any](item)
 			found := false
 			for _, existing := range a.envs[uuid] {
 				if existing["key"] == e["key"] {
@@ -336,7 +336,7 @@ func (a *Apps) routes() {
 		if !ok {
 			return 404, map[string]any{"message": "Deployment not found."}
 		}
-		polls := d["polls"].(int) + 1
+		polls := tests.As[int](d["polls"]) + 1
 		d["polls"] = polls
 		switch polls {
 		case 1:
@@ -374,7 +374,7 @@ func (a *Apps) Polls(deploymentUUID string) int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if d, ok := a.deployments[deploymentUUID]; ok {
-		return d["polls"].(int)
+		return tests.As[int](d["polls"])
 	}
 	return 0
 }

@@ -44,7 +44,7 @@ func (r *ServiceResource) UpdateService(ctx context.Context, req resource.Update
 			return
 		}
 		for _, item := range items {
-			body.Urls = append(body.Urls, sdkservice.UpdateRequestUrlsItem{Name: item.Name, URL: item.URL})
+			body.Urls = append(body.Urls, sdkservice.UpdateRequestUrlsItem(item))
 		}
 		if len(body.Urls) > 0 {
 			body.ForceDomainOverride = boolPointer(plan.ForceDomainOverride)

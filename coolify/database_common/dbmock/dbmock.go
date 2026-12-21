@@ -170,7 +170,7 @@ func New(t *testing.T) *Mock {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			b := backups[k].(map[string]any)
+			b := tests.As[map[string]any](backups[k])
 			if b["database_uuid"] == r.Vars["uuid"] {
 				list = append(list, b["data"])
 			}
@@ -210,7 +210,7 @@ func New(t *testing.T) *Mock {
 		if !ok || b["database_uuid"] != r.Vars["uuid"] {
 			return 404, backupNotFound
 		}
-		mergeBackup(b["data"].(map[string]any), r.Body)
+		mergeBackup(tests.As[map[string]any](b["data"]), r.Body)
 		return 200, map[string]any{"message": "Database backup configuration updated"}
 	})
 	m.Handle("DELETE", "/api/v1/databases/{uuid}/backups/{backup}", func(r *tests.MockRequest) (int, any) {

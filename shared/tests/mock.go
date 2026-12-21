@@ -173,3 +173,10 @@ func Merge(dst map[string]any, src map[string]any) map[string]any {
 	}
 	return dst
 }
+
+// As converts v to T, returning the zero value when it is not a T (checked
+// type assertion for mock handlers).
+func As[T any](v any) T {
+	t, _ := v.(T)
+	return t
+}

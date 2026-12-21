@@ -22,7 +22,7 @@ func newProjectMock(t *testing.T) *tests.MockCoolify {
 		return 404, map[string]any{"message": "Project not found."}
 	})
 	m.Handle("PATCH", "/api/v1/projects/{uuid}", func(r *tests.MockRequest) (int, any) {
-		p := projects[r.Vars["uuid"]].(map[string]any)
+		p := tests.As[map[string]any](projects[r.Vars["uuid"]])
 		tests.Merge(p, r.Body)
 		return 201, p
 	})
